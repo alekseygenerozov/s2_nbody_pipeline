@@ -2,12 +2,9 @@ import rebound
 import numpy as np
 import sys
 import pickle
-
-from omegaconf import OmegaConf
-# import hydra
+# from omegaconf import OmegaConf
 
 def setup_ic(udef, mstar, outer):
-    print(mstar)
     Mbh = udef["Mbh"]
     sim = rebound.Simulation()
     sim.add(m=1.0)
@@ -16,7 +13,7 @@ def setup_ic(udef, mstar, outer):
     sim2 = rebound.Simulation()
     sim2.add(m=1.0)
     sim2.add(m=10.0 / Mbh, x=udef["ra"], vy=udef["va"])
-    NN = int(10 * 1000 / mstar)
+    NN = int(outer * 1000 / mstar)
     rps = np.zeros(NN)
     closest_approaches = np.zeros(NN)
     for ii in range(NN):
@@ -42,18 +39,19 @@ def setup_ic(udef, mstar, outer):
 
     return sim
 
-# @hydra.main(config_dir=".", config_name="config")
-def main(config):
+# @hydra.main(config_dir=".", config_name="params")
+def main():
     with open("units.p", "rb") as ff:
         udef = pickle.load(ff)
     # mstar = float(config.mstar)
 
-    sim = setup_ic(udef, config.ic.mstar, config.ic.outer)
+    idx = int(sys.argv[3])
+    sim = setup_ic(udef, float(sys.argv[1]), float(sys.argv[2]))
     sim.move_to_com()
-    np.savez("ic_{0}.npz".format(config.ic.idx), [[pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz, pp.m] for pp in sim.particles])
-    np.savetxt("ic_{0}.tsv".format(config.ic.idx),
-               [[pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz, pp.m] for pp in sim.particles])
+    np.savez("ic_{0}.npz".format(idx), [[pp.m, pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz] for pp in sim.particles])
+    np.savetxt("ic_{0}.tsv".format(idx),
+               [[pp.m, pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz] for pp in sim.particles])
 
 if __name__=="__main__":
-    config = OmegaConf.load("./params.yaml")
-    main(config)
+    # config = OmegaConf.load("./params.yaml")
+    main()

@@ -43,12 +43,14 @@ a_ul = a_pc / ul_pc  # Semi-major axis in code units
 # Calculate pericenter and apocenter distances in code units
 rp = a_ul * (1 - e)  # Pericenter distance
 ra = a_ul * (1 + e)  # Apocenter distance
+per_code = ((2. * np.pi * (a_pc)**1.5 / (G * Mbh)**.5).to(u.s) / ut_s).value
+print(per_code)
 
 # Calculate velocity at pericenter and apocenter in code units
 # v = sqrt(GM(2/r - 1/a)) in code units with G=M=1
 vp = np.sqrt(2 / rp - 1 / a_ul)  # Velocity at pericenter
 va = np.sqrt(2 / ra - 1 / a_ul)  # Velocity at apocenter
 
-udef = {"ra": ra, "va": -va, "Mbh": Mbh.value, "cl": cl}
+udef = {"ra": ra, "va": -va, "Mbh": Mbh.value, "c": cl, "per": per_code}
 with open("units.p", "wb") as uu:
     pickle.dump(udef, uu)
