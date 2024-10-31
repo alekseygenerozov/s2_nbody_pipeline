@@ -20,6 +20,7 @@ class SimOutputOrganizer(object):
         self.orbs_s2 = np.zeros((ndat, 6))
         self.j_vec_s2 = np.zeros((ndat, 3))
         self.j_vec_s2_b = np.zeros((ndat, 3))
+        self.j_mags = np.zeros(ndat)
         self.e_vec_s2 = np.zeros((ndat, 3))
         self.e_vec_s2_b = np.zeros((ndat, 3))
         self.ens = np.zeros(ndat)
@@ -137,7 +138,9 @@ def get_rel_en_j(sim, out, ii, c):
 
     out.j_vec_s2[ii] = j1
     out.j_vec_s2_b[ii] = j1_smbh
+    out.j_mags[ii] = np.linalg.norm(j1_smbh)
     out.ens_2body[ii] = en_2body
+    out.ens[ii] = en_tot
     out.a_r[ii] = a_r
     out.ecc_r[ii] = ecc_r
     out.ecc_t[ii] = ecc_t
@@ -164,27 +167,6 @@ def e_vec(r, v, mu=1):
     rhat = r / np.linalg.norm(r)
 
     return np.cross(v, j) / mu - rhat
-
-
-##TO DO: Combine this with the next function by moving sim2 within
-##run_sim_fixed_smbh. Then just have to use non-relativistic
-# def extract_diag_fixed_smbh(sim, out, ii):
-#     sim2 = rebound.Simulation()
-#     sim2.add(m=1.0)
-#
-#     s2idx = 0
-#     tmp = np.array([[sim.t, pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz, pp.m] for pp in sim.particles])
-#     ##Trick to get orbits wo SMBH particle.
-#     tmp_orbs = sim.calculate_orbits(primary=sim2.particles[0])
-#     ps2, vs2 = np.array(sim.particles[s2idx].xyz), np.array(sim.particles[s2idx].vxyz)
-#
-#     out.pos_all[ii] = tmp
-#     out.orbs_s2[ii] = tmp_orbs[0].a, tmp_orbs[0].e, tmp_orbs[0].inc, tmp_orbs[0].omega, tmp_orbs[0].Omega, tmp_orbs[0].M
-#     out.e_vec_s2[ii] = e_vec(ps2, vs2, mu=sim.G * sim2.particles[0].m)
-#     out.e_vec_s2_b[ii] = e_vec(ps2, vs2, mu=sim.G * sim2.particles[0].m)
-#     out.j_vec_s2[ii] = np.cross(ps2, vs2)
-#     out.j_vec_s2_b[ii] = np.cross(ps2, vs2)
-
 
 def extract_diag(sim, out, ii, c):
     s2idx = 1
@@ -222,12 +204,11 @@ def run_sim_fixed_smbh(idx):
 
     ##Moving to the SMBH frame, and then removing the SMBH
     dat = np.genfromtxt("ic_{0}.tsv".format(idx))
-    dat[:, :-1] = dat[:, :-1] - dat[0, :-1]
+    dat[:, 1:] = dat[:, 1:] - dat[0, 1:]
     for ii, row in enumerate(dat):
         sim.add(
             m=row[0], x=row[1], y=row[2], z=row[3], vx=row[4], vy=row[5], vz=row[6]
         )
-    orbs = sim.calculate_orbits(primary=sim.particles[0])
     sim.remove(0)
 
     ##Iterate over single orbit...
@@ -238,6 +219,7 @@ def run_sim_fixed_smbh(idx):
 
     for ii in range(nsteps + 1):
         sim2 = rebound.Simulation()
+        sim2.t = sim.t
         sim2.add(m=1.0)
         for pp in sim.particles:
             sim2.add(m=pp.m, x=pp.x, y=pp.y, z=pp.z, vx=pp.vx, vy=pp.vy, vz=pp.vz)
@@ -303,15 +285,17 @@ def main():
         out_dir = f"out_{idx}"
         out = run_sim_fixed_smbh(idx)
 
+    bc.bash_command(f"mkdir -p {out_dir}")
     np.savez(out_dir + "/dump_{0}.npz".format(sys.argv[2]), j_vec_s2=out.j_vec_s2, j_vec_s2_b=out.j_vec_s2_b,\
              e_vec_s2=out.e_vec_s2, e_vec_s2_b=out.e_vec_s2_b, pos_all=out.pos_all,\
              orbs_s2=out.orbs_s2, ens_2body=out.ens_2body, ens_tot=out.ens,\
              ecc_t=out.ecc_t, ecc_r=out.ecc_r, a_r=out.a_r, output_cadence=out.output_cadence)
-    out = pd.DataFrame(np.transpose((out.time, out.ens_2body, out.ens, out.a_r, out.ecc_r, out.ecc_t, out.incs_corr_arcmin,
-                                     out.we_a, out.we_b)),\
+    outPD = pd.DataFrame(np.transpose((out.time, out.ens_2body, out.ens, out.a_r, out.ecc_r, out.ecc_t, out.incs_corr_arcmin,
+                                     out.we_a, out.we_b, out.j_mags)),\
                                     columns=["time", "en2body", "en", "a_r", "e_r", "e_t",
-                                          "incs_corr_arcmin", "we_arcmin_a", "we_arcmin_b"])
-    out.to_parquet(out_dir + "/post.pq")
+                                          "incs_corr_arcmin", "we_arcmin_a", "we_arcmin_b", "j_mags"])
+    outPD["j_vec_s2_b"] = [row for row in out.j_vec_s2_b]
+    outPD.to_parquet(out_dir + "/post.pq")
 
 
 if __name__:
