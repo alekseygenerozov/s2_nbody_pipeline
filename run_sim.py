@@ -20,7 +20,7 @@ class SimOutputOrganizer(object):
         self.orbs_s2 = np.zeros((ndat, 6))
         self.j_vec_s2_com = np.zeros((ndat, 3))
         self.j_vec_s2_smbh = np.zeros((ndat, 3))
-        self.j_mags = np.zeros(ndat)
+        self.j_mags_smbh = np.zeros(ndat)
         self.e_vec_s2_com = np.zeros((ndat, 3))
         self.e_vec_s2_smbh = np.zeros((ndat, 3))
         self.en = np.zeros(ndat)
@@ -151,7 +151,7 @@ def get_rel_en_j(sim, out, ii, c):
 
     out.j_vec_s2_com[ii] = j1
     out.j_vec_s2_smbh[ii] = j1_smbh
-    out.j_mags[ii] = np.linalg.norm(j1_smbh)
+    out.j_mags_smbh[ii] = np.linalg.norm(j1_smbh)
     out.en2body[ii] = en2body
     out.en[ii] = en_tot
     out.a_r[ii] = a_r
@@ -307,7 +307,7 @@ def main():
              e_t=out.e_t, e_r=out.e_r, a_r=out.a_r, output_cadence=out.output_cadence)
     ##Naming convention is a bit of a mess-
     cols = ["time", "en2body", "en", "a_r", "e_r", "e_t", "incs_corr_arcmin_com",
-            "incs_corr_arcmin_smbh", "incs_corr_arcmin_curr_smbh_b", "we_arcmin_com", "we_arcmin_smbh", "j_mags"]
+            "incs_corr_arcmin_smbh", "incs_corr_arcmin_curr_smbh_b", "we_arcmin_com", "we_arcmin_smbh", "j_mags_smbh"]
     outPD = {cc: getattr(out, cc) for cc in cols}
     outPD = pd.DataFrame(outPD, columns=cols)
     outPD["j_vec_s2_smbh"] = [row for row in out.j_vec_s2_smbh]
