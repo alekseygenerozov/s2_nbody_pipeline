@@ -307,7 +307,7 @@ def main():
              e_t=out.e_t, e_r=out.e_r, a_r=out.a_r, output_cadence=out.output_cadence)
     ##Naming convention is a bit of a mess-
     cols = ["time", "en2body", "en", "a_r", "e_r", "e_t", "incs_corr_arcmin_com",
-            "incs_corr_arcmin_smbh", "incs_corr_arcmin_curr_smbh_b", "we_arcmin_com", "we_arcmin_smbh", "j_mags_smbh"]
+            "incs_corr_arcmin_smbh", "incs_corr_arcmin_smbh_b", "we_arcmin_com", "we_arcmin_smbh", "j_mags_smbh"]
     outPD = {cc: getattr(out, cc) for cc in cols}
     outPD = pd.DataFrame(outPD, columns=cols)
     outPD["j_vec_s2_smbh"] = [row for row in out.j_vec_s2_smbh]
