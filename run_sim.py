@@ -276,16 +276,16 @@ def run_sim_archain(idx):
         sim = rebound.Simulation()
         sim.t = dat_archain_times[ii]
         for pidx in range(len(ic)):
-            if not np.isinf(dat_archain_pos[ii, pidx, 0]):
-                sim.add(
-                    m=ic[pidx, 0],
-                    x=dat_archain_pos[ii, pidx, 0],
-                    y=dat_archain_pos[ii, pidx, 1],
-                    z=dat_archain_pos[ii, pidx, 2],
-                    vx=dat_archain_vel[ii, pidx, 0],
-                    vy=dat_archain_vel[ii, pidx, 1],
-                    vz=dat_archain_vel[ii, pidx, 2],
-                )
+            # if not np.isinf(dat_archain_pos[ii, pidx, 0]):
+            sim.add(
+                m=ic[pidx, 0],
+                x=dat_archain_pos[ii, pidx, 0],
+                y=dat_archain_pos[ii, pidx, 1],
+                z=dat_archain_pos[ii, pidx, 2],
+                vx=dat_archain_vel[ii, pidx, 0],
+                vy=dat_archain_vel[ii, pidx, 1],
+                vz=dat_archain_vel[ii, pidx, 2],
+            )
         extract_diag(sim, out, ii, c)
 
     return out
