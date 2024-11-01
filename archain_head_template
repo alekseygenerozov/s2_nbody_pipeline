@@ -1,0 +1,2 @@
+  2  NN   CAD    PP  0.e-3    0.0   1. 1.e-99 0.e0 CC XX  1 1  0.0 0.0 0.0  1.e-13 0  10000 /IWR,N,DELTAT,TMAX ,step,soft,cmet,Clight, outfile,Ixc,Nbh ,spin, EPS, ivelocity, KSMX ! AT THE END OF THIS EXAMPLE FILE THERE ARE SOME EXPLANATIONS, please take a look!
+  

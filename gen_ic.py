@@ -2,7 +2,6 @@ import rebound
 import numpy as np
 import sys
 import pickle
-# from omegaconf import OmegaConf
 
 def setup_ic(udef, mstar, outer):
     Mbh = udef["Mbh"]
@@ -15,9 +14,11 @@ def setup_ic(udef, mstar, outer):
     sim2.add(m=10.0 / Mbh, x=udef["ra"], vy=udef["va"])
     NN = int(outer * 1000 / mstar)
     rps = np.zeros(NN)
+    # tgws = np.zeros(NN)
+
     closest_approaches = np.zeros(NN)
     for ii in range(NN):
-        samp_sma = np.random.uniform(0, outer * udef["ra"])
+        samp_sma = np.random.uniform(100. * udef["rg"], outer * udef["ra"])
         samp_ecc = np.random.uniform(0, 1) ** .5
         samp_M = np.random.uniform(0, 2. * np.pi)
 
@@ -27,9 +28,8 @@ def setup_ic(udef, mstar, outer):
         part_orb = sim.particles[-1].calculate_orbit(primary=sim.particles[0])
         sim2.add(m=mstar / Mbh, a=samp_sma, e=samp_ecc, M=samp_M + (1.1 * per_s2 / part_orb.P) * 2. * np.pi,
                  primary=sim.particles[0])
-        rps[ii] = samp_sma * (1. - samp_ecc)
+        # tgws[ii] = gw.gw_inspiral_time(samp_sma * 0.01 * cgs.pc, samp_ecc, mstar * 20. * cgs.M_sun, Mbh * cgs.M_sun) / cgs.year
         closest_approaches[ii] = min(np.linalg.norm(sim.particles[-1].xyz), np.linalg.norm(sim2.particles[-1].xyz))
-
         if samp_M + (1.1 * per_s2 / part_orb.P) * 2. * np.pi > 2. * np.pi:
             closest_approaches[ii] = rps[ii]
 

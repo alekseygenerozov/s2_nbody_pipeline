@@ -51,6 +51,6 @@ print(per_code)
 vp = np.sqrt(2 / rp - 1 / a_ul)  # Velocity at pericenter
 va = np.sqrt(2 / ra - 1 / a_ul)  # Velocity at apocenter
 
-udef = {"ra": ra, "va": -va, "Mbh": Mbh.value, "c": cl, "per": per_code}
+udef = {"ra": ra, "va": -va, "Mbh": Mbh.value, "c": cl, "per": per_code, "rg": ((G * Mbh / c**2.).to(u.pc) / ul_pc).value}
 with open("units.p", "wb") as uu:
     pickle.dump(udef, uu)
