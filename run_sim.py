@@ -63,13 +63,13 @@ def fill_missing_data(file_path, fill_value=np.inf):
 
     return data
 
-def get_inc_arcmin_from_js(j_series, j0):
+def get_inc_arcmin_from_js(jc, j0):
     """
-    :param j_series: Time series of angular momentum
+    :param jc: Current angular momentum
     :param j0: Initial angular momentum
-    :return: Time series of inclinctions in arcmin
+    :return: Inclinction in arcmin
     """
-    tmp = np.dot(j_series, j0) / np.linalg.norm(j0) / np.linalg.norm(j_series)
+    tmp = np.dot(jc, j0) / np.linalg.norm(j0) / np.linalg.norm(jc)
     tmp = min(tmp, 1)
     tmp = max(tmp, -1)
 
@@ -168,16 +168,16 @@ def get_rel_en_j(sim, out, ii, c):
     ##Inclination -- angle between j vector and the initial one -- both are measured with respect to
     ##the central black hole.
     j0 = out.j_vec_s2_com[0]
-    out.incs_corr_arcmin_com[ii] = get_inc_arcmin_from_js(out.j_vec_s2_com, j0)
+    out.incs_corr_arcmin_com[ii] = get_inc_arcmin_from_js(out.j_vec_s2_com[ii], j0)
     ##Inclination -- angle between j vector and the initial one -- both are measured with respect to
     ##the central black hole.
     j0 = out.j_vec_s2_smbh[0]
-    out.incs_corr_arcmin_smbh[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh, j0)
+    out.incs_corr_arcmin_smbh[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh[ii], j0)
     ##Alternate inclination -- j0 use *initial* S2 position and velocity relative to the current SMBH
     ##position and velocity...
     delta_from_curr_smbh = out.pos_all[0, 1] - out.pos_all[ii, 0]
     j0 = np.cross(delta_from_curr_smbh[1:4], delta_from_curr_smbh[4:7])
-    out.incs_corr_arcmin_smbh_b[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh, j0)
+    out.incs_corr_arcmin_smbh_b[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh[ii], j0)
 
     return j1, j1_smbh, en2body, en_tot, a_r, e_r, e_t
 
