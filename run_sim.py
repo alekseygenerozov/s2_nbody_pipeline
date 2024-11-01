@@ -23,13 +23,13 @@ class SimOutputOrganizer(object):
         self.j_mags = np.zeros(ndat)
         self.e_vec_s2 = np.zeros((ndat, 3))
         self.e_vec_s2_b = np.zeros((ndat, 3))
-        self.ens = np.zeros(ndat)
-        self.ens_2body = np.zeros(ndat)
+        self.en = np.zeros(ndat)
+        self.en2body = np.zeros(ndat)
         self.a_r = np.zeros(ndat)
-        self.ecc_r = np.zeros(ndat)
-        self.ecc_t = np.zeros(ndat)
-        self.we_a = np.zeros(ndat)
-        self.we_b = np.zeros(ndat)
+        self.e_r = np.zeros(ndat)
+        self.e_t = np.zeros(ndat)
+        self.we_arcmin_a = np.zeros(ndat)
+        self.we_arcmin_b = np.zeros(ndat)
         self.incs_corr_arcmin = np.zeros(ndat)
         self.incs_corr_arcmin_curr_smbh = np.zeros(ndat)
         self.output_cadence = output_cadence
@@ -93,7 +93,7 @@ def get_rel_en_j(sim, out, ii, c):
     j1_smbh = np.cross(ps2 - psmbh, vs2 - vsmbh) * rel_corr_j
 
     ##Include particle mass in energy -- again need to decide whether to use relative velocity in relativistic correction
-    en_2body = (
+    en2body = (
         0.5 * vrel_norm**2.0
         - sim.G * mbin / rr
         + (3.0 / 8.0) * (1.0 - 3.0 * nu) * vrel_norm**4.0 / c**2.0
@@ -107,7 +107,7 @@ def get_rel_en_j(sim, out, ii, c):
         )
     )
 
-    en_tot = en_2body
+    en_tot = en2body
     if len(sim.particles) > 2:
         diff_stars = np.array([pp.xyz for pp in sim.particles[2:]]) - ps2
         m_stars = np.array([pp.m for pp in sim.particles[2:]])
@@ -115,22 +115,22 @@ def get_rel_en_j(sim, out, ii, c):
         en_tot += np.sum(-sim.G * m_stars / diff_stars)
 
     a_r = (
-        -sim.G * mbin / (2.0 * en_2body) * (1.0 - 0.5 * (nu - 7.0) * en_2body / c**2.0)
+        -sim.G * mbin / (2.0 * en2body) * (1.0 - 0.5 * (nu - 7.0) * en2body / c**2.0)
     )
-    ecc_r = (
+    e_r = (
         1.0
         + 2.0
-        * en_2body
+        * en2body
         / (sim.G**2.0 * mbin**2.0)
-        * (1.0 + 2.5 * (nu - 3.0) * en_2body / c**2.0)
+        * (1.0 + 2.5 * (nu - 3.0) * en2body / c**2.0)
         * (np.linalg.norm(j1_smbh) ** 2.0 + (nu - 6) * sim.G**2.0 * mbin**2.0 / c**2.0)
     ) ** 0.5
-    ecc_t = (
+    e_t = (
         1.0
         + 2.0
-        * en_2body
+        * en2body
         / (sim.G**2.0 * mbin**2.0)
-        * (1.0 + 0.5 * (-7.0 * nu - 17.0) * en_2body / c**2.0)
+        * (1.0 + 0.5 * (-7.0 * nu - 17.0) * en2body / c**2.0)
         * (
             np.linalg.norm(j1_smbh) ** 2.0
             + 2.0 * (1.0 - nu) * sim.G**2.0 * mbin**2.0 / c**2.0
@@ -140,19 +140,19 @@ def get_rel_en_j(sim, out, ii, c):
     out.j_vec_s2[ii] = j1
     out.j_vec_s2_b[ii] = j1_smbh
     out.j_mags[ii] = np.linalg.norm(j1_smbh)
-    out.ens_2body[ii] = en_2body
-    out.ens[ii] = en_tot
+    out.en2body[ii] = en2body
+    out.en[ii] = en_tot
     out.a_r[ii] = a_r
-    out.ecc_r[ii] = ecc_r
-    out.ecc_t[ii] = ecc_t
+    out.e_r[ii] = e_r
+    out.e_t[ii] = e_t
     ##Precession
     out.e_vec_s2[ii] = e_vec(ps2, vs2)
     ee = out.e_vec_s2[ii]
-    out.we_a[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
+    out.we_arcmin_a[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
     ##More precession
     out.e_vec_s2_b[ii] = e_vec(ps2 - psmbh, vs2 - vsmbh)
     ee = out.e_vec_s2_b[ii]
-    out.we_b[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
+    out.we_arcmin_b[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
     ##Inclination -- also get frame correction that we discussed(!!!)
     j0 = out.j_vec_s2_b[0]
     tmp = np.dot(out.j_vec_s2_b[ii], j0) / np.linalg.norm(j0) / np.linalg.norm(out.j_vec_s2_b[ii])
@@ -170,7 +170,7 @@ def get_rel_en_j(sim, out, ii, c):
 
 
 
-    return j1, j1_smbh, en_2body, en_tot, a_r, ecc_r, ecc_t
+    return j1, j1_smbh, en2body, en_tot, a_r, e_r, e_t
 
 
 def e_vec(r, v, mu=1):
@@ -299,10 +299,10 @@ def main():
     bc.bash_command(f"mkdir -p {out_dir}")
     np.savez(out_dir + "/dump_{0}.npz".format(sys.argv[2]), j_vec_s2=out.j_vec_s2, j_vec_s2_b=out.j_vec_s2_b,\
              e_vec_s2=out.e_vec_s2, e_vec_s2_b=out.e_vec_s2_b, pos_all=out.pos_all,\
-             orbs_s2=out.orbs_s2, ens_2body=out.ens_2body, ens_tot=out.ens,\
-             ecc_t=out.ecc_t, ecc_r=out.ecc_r, a_r=out.a_r, output_cadence=out.output_cadence)
-    outPD = pd.DataFrame(np.transpose((out.time, out.ens_2body, out.ens, out.a_r, out.ecc_r, out.ecc_t, out.incs_corr_arcmin,
-                                       out.incs_corr_arcmin_curr_smbh, out.we_a, out.we_b, out.j_mags)),\
+             orbs_s2=out.orbs_s2, en2body=out.en2body, en=out.en,\
+             e_t=out.e_t, e_r=out.e_r, a_r=out.a_r, output_cadence=out.output_cadence)
+    outPD = pd.DataFrame(np.transpose((out.time, out.en2body, out.en, out.a_r, out.e_r, out.e_t, out.incs_corr_arcmin,
+                                       out.incs_corr_arcmin_curr_smbh, out.we_arcmin_a, out.we_arcmin_b, out.j_mags)),\
                                     columns=["time", "en2body", "en", "a_r", "e_r", "e_t",
                                           "incs_corr_arcmin", "incs_corr_arcmin_curr_smbh", "we_arcmin_a", "we_arcmin_b", "j_mags"])
     outPD["j_vec_s2_b"] = [row for row in out.j_vec_s2_b]
