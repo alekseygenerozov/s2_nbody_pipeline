@@ -18,20 +18,21 @@ class SimOutputOrganizer(object):
         self.time = np.zeros((ndat))
         self.pos_all = np.zeros((ndat, npart, 8))
         self.orbs_s2 = np.zeros((ndat, 6))
-        self.j_vec_s2 = np.zeros((ndat, 3))
-        self.j_vec_s2_b = np.zeros((ndat, 3))
+        self.j_vec_s2_com = np.zeros((ndat, 3))
+        self.j_vec_s2_smbh = np.zeros((ndat, 3))
         self.j_mags = np.zeros(ndat)
-        self.e_vec_s2 = np.zeros((ndat, 3))
-        self.e_vec_s2_b = np.zeros((ndat, 3))
+        self.e_vec_s2_com = np.zeros((ndat, 3))
+        self.e_vec_s2_smbh = np.zeros((ndat, 3))
         self.en = np.zeros(ndat)
         self.en2body = np.zeros(ndat)
         self.a_r = np.zeros(ndat)
         self.e_r = np.zeros(ndat)
         self.e_t = np.zeros(ndat)
-        self.we_arcmin_a = np.zeros(ndat)
-        self.we_arcmin_b = np.zeros(ndat)
-        self.incs_corr_arcmin = np.zeros(ndat)
-        self.incs_corr_arcmin_curr_smbh = np.zeros(ndat)
+        self.we_arcmin_com = np.zeros(ndat)
+        self.we_arcmin_smbh = np.zeros(ndat)
+        self.incs_corr_arcmin_com = np.zeros(ndat)
+        self.incs_corr_arcmin_smbh = np.zeros(ndat)
+        self.incs_corr_arcmin_smbh_b = np.zeros(ndat)
         self.output_cadence = output_cadence
 
 def fill_missing_data(file_path, fill_value=np.inf):
@@ -62,6 +63,17 @@ def fill_missing_data(file_path, fill_value=np.inf):
 
     return data
 
+def get_inc_arcmin_from_js(j_series, j0):
+    """
+    :param j_series: Time series of angular momentum
+    :param j0: Initial angular momentum
+    :return: Time series of inclinctions in arcmin
+    """
+    tmp = np.dot(j_series, j0) / np.linalg.norm(j0) / np.linalg.norm(j_series)
+    tmp = min(tmp, 1)
+    tmp = max(tmp, -1)
+
+    return np.arccos(tmp) * rad_to_arcmin
 
 def get_rel_en_j(sim, out, ii, c):
     """
@@ -137,8 +149,8 @@ def get_rel_en_j(sim, out, ii, c):
         )
     ) ** 0.5
 
-    out.j_vec_s2[ii] = j1
-    out.j_vec_s2_b[ii] = j1_smbh
+    out.j_vec_s2_com[ii] = j1
+    out.j_vec_s2_smbh[ii] = j1_smbh
     out.j_mags[ii] = np.linalg.norm(j1_smbh)
     out.en2body[ii] = en2body
     out.en[ii] = en_tot
@@ -146,29 +158,26 @@ def get_rel_en_j(sim, out, ii, c):
     out.e_r[ii] = e_r
     out.e_t[ii] = e_t
     ##Precession
-    out.e_vec_s2[ii] = e_vec(ps2, vs2)
-    ee = out.e_vec_s2[ii]
-    out.we_arcmin_a[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
+    out.e_vec_s2_com[ii] = e_vec(ps2, vs2)
+    ee = out.e_vec_s2_com[ii]
+    out.we_arcmin_com[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
     ##More precession
-    out.e_vec_s2_b[ii] = e_vec(ps2 - psmbh, vs2 - vsmbh)
-    ee = out.e_vec_s2_b[ii]
-    out.we_arcmin_b[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
-    ##Inclination -- also get frame correction that we discussed(!!!)
-    j0 = out.j_vec_s2_b[0]
-    tmp = np.dot(out.j_vec_s2_b[ii], j0) / np.linalg.norm(j0) / np.linalg.norm(out.j_vec_s2_b[ii])
-    tmp = min(tmp, 1)
-    tmp = max(tmp, -1)
-    out.incs_corr_arcmin[ii] = np.arccos(tmp) * rad_to_arcmin
+    out.e_vec_s2_smbh[ii] = e_vec(ps2 - psmbh, vs2 - vsmbh)
+    ee = out.e_vec_s2_smbh[ii]
+    out.we_arcmin_smbh[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
+    ##Inclination -- angle between j vector and the initial one -- both are measured with respect to
+    ##the central black hole.
+    j0 = out.j_vec_s2_com[0]
+    out.incs_corr_arcmin_com[ii] = get_inc_arcmin_from_js(out.j_vec_s2_com, j0)
+    ##Inclination -- angle between j vector and the initial one -- both are measured with respect to
+    ##the central black hole.
+    j0 = out.j_vec_s2_smbh[0]
+    out.incs_corr_arcmin_smbh[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh, j0)
     ##Alternate inclination -- j0 use *initial* S2 position and velocity relative to the current SMBH
     ##position and velocity...
     delta_from_curr_smbh = out.pos_all[0, 1] - out.pos_all[ii, 0]
     j0 = np.cross(delta_from_curr_smbh[1:4], delta_from_curr_smbh[4:7])
-    tmp = np.dot(out.j_vec_s2_b[ii], j0) / np.linalg.norm(j0) / np.linalg.norm(out.j_vec_s2_b[ii])
-    tmp = min(tmp, 1)
-    tmp = max(tmp, -1)
-    out.incs_corr_arcmin_curr_smbh[ii] = np.arccos(tmp) * rad_to_arcmin
-
-
+    out.incs_corr_arcmin_smbh_b[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh, j0)
 
     return j1, j1_smbh, en2body, en_tot, a_r, e_r, e_t
 
@@ -180,14 +189,10 @@ def e_vec(r, v, mu=1):
     return np.cross(v, j) / mu - rhat
 
 def extract_diag(sim, out, ii, c):
-    s2idx = 1
     tmp = np.array(
         [[sim.t, pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz, pp.m] for pp in sim.particles]
     )
-    ##Trick to get orbits wo SMBH particle.
     tmp_orbs = sim.calculate_orbits(primary=sim.particles[0])
-    ps2, vs2 = np.array(sim.particles[s2idx].xyz), np.array(sim.particles[s2idx].vxyz)
-    psmbh, vsmbh = np.array(sim.particles[0].xyz), np.array(sim.particles[0].vxyz)
 
     out.time[ii] = sim.t
     out.pos_all[ii] = tmp
@@ -199,8 +204,7 @@ def extract_diag(sim, out, ii, c):
         tmp_orbs[0].Omega,
         tmp_orbs[0].M,
     )
-    out.e_vec_s2[ii] = e_vec(ps2, vs2, mu=sim.G * sim.particles[0].m)
-    out.e_vec_s2_b[ii] = e_vec(ps2 - psmbh, vs2 - vsmbh, mu=sim.G * sim.particles[0].m)
+
     get_rel_en_j(sim, out, ii, c)
 
 def run_sim_fixed_smbh(idx):
@@ -297,15 +301,16 @@ def main():
         out = run_sim_fixed_smbh(idx)
 
     bc.bash_command(f"mkdir -p {out_dir}")
-    np.savez(out_dir + "/dump_{0}.npz".format(sys.argv[2]), j_vec_s2=out.j_vec_s2, j_vec_s2_b=out.j_vec_s2_b,\
-             e_vec_s2=out.e_vec_s2, e_vec_s2_b=out.e_vec_s2_b, pos_all=out.pos_all,\
+    np.savez(out_dir + "/dump_{0}.npz".format(sys.argv[2]), j_vec_s2_com=out.j_vec_s2_com, j_vec_s2_smbh=out.j_vec_s2_smbh,\
+             e_vec_s2_com=out.e_vec_s2_com, e_vec_s2_smbh=out.e_vec_s2_smbh, pos_all=out.pos_all,\
              orbs_s2=out.orbs_s2, en2body=out.en2body, en=out.en,\
              e_t=out.e_t, e_r=out.e_r, a_r=out.a_r, output_cadence=out.output_cadence)
-    outPD = pd.DataFrame(np.transpose((out.time, out.en2body, out.en, out.a_r, out.e_r, out.e_t, out.incs_corr_arcmin,
-                                       out.incs_corr_arcmin_curr_smbh, out.we_arcmin_a, out.we_arcmin_b, out.j_mags)),\
-                                    columns=["time", "en2body", "en", "a_r", "e_r", "e_t",
-                                          "incs_corr_arcmin", "incs_corr_arcmin_curr_smbh", "we_arcmin_a", "we_arcmin_b", "j_mags"])
-    outPD["j_vec_s2_b"] = [row for row in out.j_vec_s2_b]
+    ##Naming convention is a bit of a mess-
+    cols = ["time", "en2body", "en", "a_r", "e_r", "e_t", "incs_corr_arcmin_com",
+            "incs_corr_arcmin_smbh", "incs_corr_arcmin_curr_smbh_b", "we_arcmin_com", "we_arcmin_smbh", "j_mags"]
+    outPD = {cc: getattr(out, cc) for cc in cols}
+    outPD = pd.DataFrame(outPD, columns=cols)
+    outPD["j_vec_s2_smbh"] = [row for row in out.j_vec_s2_smbh]
     outPD.to_parquet(out_dir + "/post.pq")
 
 
