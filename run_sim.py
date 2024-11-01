@@ -31,6 +31,7 @@ class SimOutputOrganizer(object):
         self.we_a = np.zeros(ndat)
         self.we_b = np.zeros(ndat)
         self.incs_corr_arcmin = np.zeros(ndat)
+        self.incs_corr_arcmin_curr_smbh = np.zeros(ndat)
         self.output_cadence = output_cadence
 
 def fill_missing_data(file_path, fill_value=np.inf):
@@ -152,12 +153,22 @@ def get_rel_en_j(sim, out, ii, c):
     out.e_vec_s2_b[ii] = e_vec(ps2 - psmbh, vs2 - vsmbh)
     ee = out.e_vec_s2_b[ii]
     out.we_b[ii] = np.fmod(np.arctan2(ee[1], ee[0]) + 2. * np.pi, 2. * np.pi) * rad_to_arcmin
-    ##Inclination
+    ##Inclination -- also get frame correction that we discussed(!!!)
     j0 = out.j_vec_s2_b[0]
     tmp = np.dot(out.j_vec_s2_b[ii], j0) / np.linalg.norm(j0) / np.linalg.norm(out.j_vec_s2_b[ii])
     tmp = min(tmp, 1)
     tmp = max(tmp, -1)
     out.incs_corr_arcmin[ii] = np.arccos(tmp) * rad_to_arcmin
+    ##Alternate inclination -- j0 use *initial* S2 position and velocity relative to the current SMBH
+    ##position and velocity...
+    delta_from_curr_smbh = out.pos_all[0, 1] - out.pos_all[ii, 0]
+    j0 = np.cross(delta_from_curr_smbh[1:4], delta_from_curr_smbh[4:7])
+    tmp = np.dot(out.j_vec_s2_b[ii], j0) / np.linalg.norm(j0) / np.linalg.norm(out.j_vec_s2_b[ii])
+    tmp = min(tmp, 1)
+    tmp = max(tmp, -1)
+    out.incs_corr_arcmin_curr_smbh[ii] = np.arccos(tmp) * rad_to_arcmin
+
+
 
     return j1, j1_smbh, en_2body, en_tot, a_r, ecc_r, ecc_t
 
@@ -291,9 +302,9 @@ def main():
              orbs_s2=out.orbs_s2, ens_2body=out.ens_2body, ens_tot=out.ens,\
              ecc_t=out.ecc_t, ecc_r=out.ecc_r, a_r=out.a_r, output_cadence=out.output_cadence)
     outPD = pd.DataFrame(np.transpose((out.time, out.ens_2body, out.ens, out.a_r, out.ecc_r, out.ecc_t, out.incs_corr_arcmin,
-                                     out.we_a, out.we_b, out.j_mags)),\
+                                       out.incs_corr_arcmin_curr_smbh, out.we_a, out.we_b, out.j_mags)),\
                                     columns=["time", "en2body", "en", "a_r", "e_r", "e_t",
-                                          "incs_corr_arcmin", "we_arcmin_a", "we_arcmin_b", "j_mags"])
+                                          "incs_corr_arcmin", "incs_corr_arcmin_curr_smbh", "we_arcmin_a", "we_arcmin_b", "j_mags"])
     outPD["j_vec_s2_b"] = [row for row in out.j_vec_s2_b]
     outPD.to_parquet(out_dir + "/post.pq")
 

@@ -1,0 +1,5 @@
+python units.py
+for ii in {0..99}
+do
+    python gen_ic.py $1 10 $ii
+done

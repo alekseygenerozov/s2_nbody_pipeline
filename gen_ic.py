@@ -14,7 +14,6 @@ def setup_ic(udef, mstar, outer):
     sim2.add(m=10.0 / Mbh, x=udef["ra"], vy=udef["va"])
     NN = int(outer * 1000 / mstar)
     rps = np.zeros(NN)
-    # tgws = np.zeros(NN)
 
     closest_approaches = np.zeros(NN)
     for ii in range(NN):
@@ -33,7 +32,7 @@ def setup_ic(udef, mstar, outer):
         if samp_M + (1.1 * per_s2 / part_orb.P) * 2. * np.pi > 2. * np.pi:
             closest_approaches[ii] = rps[ii]
 
-    to_del = np.where(closest_approaches > (2 * 0.94))[0]
+    to_del = np.where(closest_approaches > (2 * udef["ra"]))[0]
     for ii in to_del[::-1]:
         sim.remove(int(ii) + 2)
 
