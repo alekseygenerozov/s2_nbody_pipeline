@@ -1,0 +1,7 @@
+cd $PRECDIR
+git describe --always --dirty > $OLDPWD/git_tag_ic_run
+cd -
+for ii in {0..99}
+do
+    python $PRECDIR/run_sim.py 1 $1
+done
