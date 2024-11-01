@@ -1,7 +1,7 @@
 python $PRECDIR/units.py
 echo python $PRECDIR/gen_ic.py $1 10 > ic_gen_log
 cd $PRECDIR
-git log | head -1 > $OLDPWD/git_tag_ic
+git rev-parse HEAD && git status --porcelain > $OLDPWD/git_tag_ic
 cd -
 for ii in {0..99}
 do
