@@ -12,9 +12,9 @@ devs_comp = {"s_dev": [], "mean_dev": [], "p90_dev": [], "prec_first_period": []
 ##Choosing a particular realization
 for ii in range(100):
     try:
-        dat = pd.read_parquet(f"/home/aleksey/Dropbox/projects/Hagai_projects/\
-mpe_collab/prec_rate_test/{sys.argv[1]}_{ii}/post.pq")
+        dat = pd.read_parquet(f"{sys.argv[1]}_{ii}/post.pq")
     except FileNotFoundError:
+        print("File not found")
         continue
 
     ##Adding units

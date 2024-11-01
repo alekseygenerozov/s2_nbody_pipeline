@@ -1,5 +1,9 @@
-python units.py
+python $PRECDIR/units.py
+echo python $PRECDIR/gen_ic.py $1 10 > ic_gen_log
+cd $PRECDIR
+git log | head -1 > git_tag_ic
+cd -
 for ii in {0..99}
 do
-    python gen_ic.py $1 10 $ii
+    python $PRECDIR/gen_ic.py $1 10 $ii
 done
