@@ -1,7 +1,8 @@
+import pickle
+
 import numpy as np
 from astropy import constants as const
 from astropy import units as u
-import pickle
 
 # Mass and distance from paper
 Mbh = 4.297e6 * u.M_sun  # Mass of Sgr A* in solar masses (Msun)
