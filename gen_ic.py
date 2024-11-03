@@ -16,10 +16,13 @@ def setup_ic(udef, mstar, outer):
     rps = np.zeros(NN)
 
     closest_approaches = np.zeros(NN)
-    for ii in range(NN):
-        samp_sma = np.random.uniform(100. * udef["rg"], outer * udef["ra"])
+    ii = 0
+    while ii < NN:
+        samp_sma = np.random.uniform(20. * udef["rg"], outer * udef["ra"])
         samp_ecc = np.random.uniform(0, 1) ** .5
         samp_M = np.random.uniform(0, 2. * np.pi)
+        if samp_sma * (1. - samp_ecc) <= 20. * udef["rg"]:
+            continue
 
         sim.add(m=mstar / Mbh, a=samp_sma, e=samp_ecc, inc=np.arccos(np.random.uniform(-1, 1)),
                 omega=np.random.uniform(0, 2. * np.pi), Omega=np.random.uniform(0, 2. * np.pi), M=samp_M,
@@ -27,10 +30,11 @@ def setup_ic(udef, mstar, outer):
         part_orb = sim.particles[-1].calculate_orbit(primary=sim.particles[0])
         sim2.add(m=mstar / Mbh, a=samp_sma, e=samp_ecc, M=samp_M + (1.1 * per_s2 / part_orb.P) * 2. * np.pi,
                  primary=sim.particles[0])
-        # tgws[ii] = gw.gw_inspiral_time(samp_sma * 0.01 * cgs.pc, samp_ecc, mstar * 20. * cgs.M_sun, Mbh * cgs.M_sun) / cgs.year
+        # tgws[ii] = gw.gw_inspiral_time(samp_sma * 0.01 * cgs.pc, samp_ecc, mstar * cgs.M_sun, Mbh * cgs.M_sun) / cgs.year
         closest_approaches[ii] = min(np.linalg.norm(sim.particles[-1].xyz), np.linalg.norm(sim2.particles[-1].xyz))
         if samp_M + (1.1 * per_s2 / part_orb.P) * 2. * np.pi > 2. * np.pi:
             closest_approaches[ii] = rps[ii]
+        ii += 1
 
     to_del = np.where(closest_approaches > (2 * udef["ra"]))[0]
     for ii in to_del[::-1]:
