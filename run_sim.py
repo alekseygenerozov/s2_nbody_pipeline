@@ -235,7 +235,8 @@ def run_sim_rebound(idx, fixed=False):
     nper = DEF_TIME
     output_cadence = DEF_CADENCE
     nsteps = int(nper / output_cadence)
-    out = SimOutputOrganizer(nsteps + 1, len(sim.particles) + 1, output_cadence=output_cadence)
+    nout_d2 = len(dat)
+    out = SimOutputOrganizer(nsteps + 1, nout_d2, output_cadence=output_cadence)
     for ii in range(nsteps + 1):
         sim2 = rebound.Simulation()
         sim2.t = sim.t
