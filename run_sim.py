@@ -176,6 +176,7 @@ def get_rel_en_j(sim, out, ii, c):
     ##Alternate inclination -- j0 use *initial* S2 position and velocity relative to the current SMBH
     ##position and velocity...
     delta_from_curr_smbh = out.pos_all[0, 1] - out.pos_all[ii, 0]
+    ##Don't include PN correction here--but should be ok since we just care about direction?
     j0 = np.cross(delta_from_curr_smbh[1:4], delta_from_curr_smbh[4:7])
     out.incs_corr_arcmin_smbh_b[ii] = get_inc_arcmin_from_js(out.j_vec_s2_smbh[ii], j0)
 

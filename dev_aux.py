@@ -32,7 +32,7 @@ def get_dev(series, *, end_first_orb=201):
     p90_dev = []
     series = np.atleast_2d(series)
     for ss in series:
-        dev = np.abs(ss[:end_first_orb] - ss[0])
+        dev = np.abs(ss[:end_first_orb + 1] - ss[0])
         if ss[0] != 0:
             dev = np.abs(dev / ss[0])
         mean_dev.append(np.mean(dev))
@@ -44,7 +44,7 @@ def get_sdev(series, *, end_first_orb=201):
     s_dev = []
     series = np.atleast_2d(series)
     for ss in series:
-        dev = (ss[:end_first_orb] - ss[0])
+        dev = (ss[:end_first_orb + 1] - ss[0])
         if ss[0] != 0:
             dev = (dev / ss[0])
         s_dev.append(np.std(dev))

@@ -31,9 +31,9 @@ for ii in range(100):
     FIRST_ORB_END = np.where(ts >= 1)[0][0]
 
     series = (dat["incs_corr_arcmin_smbh"], np.sum(j_vec_s2_smbh * j_vec_s2_smbh, axis=1)**.5, dat["e_r"],
-                 dat["en"])
-    tmp_dev = get_dev(series, end_first_orb=FIRST_ORB_END + 1)
-    tmp_sdev = get_sdev(series, end_first_orb=FIRST_ORB_END + 1)
+                 dat["en"], dat["incs_corr_arcmin_smbh_b"])
+    tmp_dev = get_dev(series, end_first_orb=FIRST_ORB_END)
+    tmp_sdev = get_sdev(series, end_first_orb=FIRST_ORB_END)
 
     devs_comp["prec_first_period"].append((dat["we_arcmin_smbh"][FIRST_ORB_END] - dat["we_arcmin_smbh"][0],
                                            2. * (np.mean(dat["we_arcmin_smbh"][:FIRST_ORB_END + 1]) - dat["we_arcmin_smbh"][0])))
@@ -42,6 +42,6 @@ for ii in range(100):
     devs_comp["mean_dev"].append(tmp_dev[0])
     devs_comp["p90_dev"].append(tmp_dev[1])
 
-Table(np.array(devs_comp["mean_dev"]), names=["i", "j", "ecc", "en"]).write(sys.argv[1] + "avg.tsv", format="ascii", overwrite=True)
-Table(np.array(devs_comp["s_dev"]), names=["i", "j", "ecc", "en"]).write(sys.argv[1] + "sdev.tsv", format="ascii", overwrite=True)
+Table(np.array(devs_comp["mean_dev"]), names=["i", "j", "ecc", "en", "i2"]).write(sys.argv[1] + "avg.tsv", format="ascii", overwrite=True)
+Table(np.array(devs_comp["s_dev"]), names=["i", "j", "ecc", "en", "i2"]).write(sys.argv[1] + "sdev.tsv", format="ascii", overwrite=True)
 Table(np.array(devs_comp["prec_first_period"]), names=["precession 1", "precession 2"]).write(sys.argv[1] + "prec.tsv", format="ascii", overwrite=True)
