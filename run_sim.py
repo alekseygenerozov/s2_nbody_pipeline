@@ -208,15 +208,16 @@ def extract_diag(sim, out, ii, c):
 
     get_rel_en_j(sim, out, ii, c)
 
-def run_sim_fixed_smbh(idx):
+def run_sim_rebound(idx, fixed=False):
     with open("units.p", "rb") as ff:
         udef = pickle.load(ff)
     per1 = udef["per"]
     ##Setting up rebound simulation...
     sim = rebound.Simulation()
-    rebx = reboundx.Extras(sim)
-    fixed = rebx.add("fixed_bh")
-    fixed.params["Mbh"] = 1.0
+    if fixed:
+        rebx = reboundx.Extras(sim)
+        fixed = rebx.add("fixed_bh")
+        fixed.params["Mbh"] = 1.0
 
     ##Moving to the SMBH frame, and then removing the SMBH
     dat = np.genfromtxt("ic_{0}.tsv".format(idx))
@@ -225,18 +226,21 @@ def run_sim_fixed_smbh(idx):
         sim.add(
             m=row[0], x=row[1], y=row[2], z=row[3], vx=row[4], vy=row[5], vz=row[6]
         )
-    sim.remove(0)
+    if fixed:
+        sim.remove(0)
+    else:
+        sim.move_to_com()
 
     ##Iterate over single orbit...
     nper = DEF_TIME
     output_cadence = DEF_CADENCE
     nsteps = int(nper / output_cadence)
     out = SimOutputOrganizer(nsteps + 1, len(sim.particles) + 1, output_cadence=output_cadence)
-
     for ii in range(nsteps + 1):
         sim2 = rebound.Simulation()
         sim2.t = sim.t
-        sim2.add(m=1.0)
+        if fixed:
+            sim2.add(m=1.0)
         for pp in sim.particles:
             sim2.add(m=pp.m, x=pp.x, y=pp.y, z=pp.z, vx=pp.vx, vy=pp.vy, vz=pp.vz)
         extract_diag(sim2, out, ii, np.inf)
@@ -293,13 +297,17 @@ def run_sim_archain(idx):
 
 def main():
     idx = int(sys.argv[2])
-    if int(sys.argv[1]):
+    sim_flag = int(sys.argv[1])
+    if  sim_flag > 0:
         print("Archain!")
         out_dir =  f"pn/ar_out_{idx}"
         out = run_sim_archain(idx)
-    else:
+    elif sim_flag == 0:
         out_dir = f"out_{idx}"
-        out = run_sim_fixed_smbh(idx)
+        out = run_sim_rebound(idx, fixed=True)
+    else:
+        out_dir = f"out_live_{idx}"
+        out = run_sim_rebound(idx, fixed=False)
 
     bc.bash_command(f"mkdir -p {out_dir}")
     np.savez(out_dir + "/dump_{0}.npz".format(sys.argv[2]), j_vec_s2_com=out.j_vec_s2_com, j_vec_s2_smbh=out.j_vec_s2_smbh,\
