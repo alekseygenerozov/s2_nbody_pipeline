@@ -252,13 +252,17 @@ def run_sim_rebound(idx, fixed=False):
 
 def clean_archain(idx):
     ar_dir = f"pn/ar_out_{idx}"
-    dat_archain = np.array(fill_missing_data(f"{ar_dir}/xcm.dat")).astype(float)
-    dat_archain_pos = dat_archain[:, 1:]
-    dat_archain_pos.shape = (len(dat_archain_pos), -1, 3)
-    dat_archain_b = np.array(fill_missing_data(f"{ar_dir}/vcm.dat")).astype(float)
-    dat_archain_vel = dat_archain_b[:, 1:]
-    dat_archain_vel.shape = (len(dat_archain_vel), -1, 3)
-    dat_archain_times = dat_archain[:, 0]
+    arwv_dat_files = glob.glob(ar_dir + "/1*dat")
+    arwv_dat_files = np.sort(arwv_dat_files)
+    dat_archain_all = np.array([np.genfromtxt(row, skip_footer=1) for row in arwv_dat_files])
+
+    dat_archain_times = np.ones(len(arwv_dat_files)) * np.inf
+    for ii, row in enumerate(arwv_dat_files):
+        with open(row, "r") as ff:
+            dat_archain_times[ii] = float(ff.readlines()[-1].split("=")[-1].strip())
+
+    dat_archain_pos = dat_archain_all[:, :, 1:4]
+    dat_archain_vel = dat_archain_all[:, :, 4:]
 
     return dat_archain_times, dat_archain_pos, dat_archain_vel
 

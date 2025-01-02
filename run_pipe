@@ -2,10 +2,11 @@ cd $PRECDIR
 git describe --always --dirty > $OLDPWD/git_tag_ic_run
 cd -
 ln -s $PRECDIR/run_archain
-ln -s $PRECDIR/archain_head_template
-ln -s $PRECDIR/archain_foot
+ln -s $PRECDIR/PARAMETERS_TEMPLATE.txt
+#ln -s $PRECDIR/archain_head_template
+#ln -s $PRECDIR/archain_foot
 
-for ii in {0..99}
+for ii in {0..1}
 do
     python $PRECDIR/run_sim.py 1 $ii
 done

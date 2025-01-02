@@ -1,10 +1,14 @@
 #!/bin/bash
+##ARWV version
 
 mkdir -p pn/ar_out_$1
 x=$(wc -l < ic_$1.tsv)
-cat archain_head_template | sed "s/NN/$x/g" > archain_head_template2
-cat archain_head_template2 | sed "s/PP/$2/g" > archain_head_template3
-cat archain_head_template3 | sed "s/CAD/$3/g" > archain_head_template4
-cat archain_head_template4 | sed "s/CC/$4/g" > archain_head
-rm archain_head_template[2-4]
-cat archain_head ic_$1.tsv archain_foot > pn/ar_out_$1/tmp_ic.tsv ; cd pn/ar_out_$1 ; ~/software/ARChain/a.out < tmp_ic.tsv | tee log ; cd ../..
+cat PARAMETERS_TEMPLATE.txt | sed "s/NN/$x/g" > PARAMETERS_TEMPLATE.txt2
+cat PARAMETERS_TEMPLATE.txt2 | sed "s/PP/$2/g" > PARAMETERS_TEMPLATE.txt3
+cat PARAMETERS_TEMPLATE.txt3 | sed "s/CAD/$3/g" > PARAMETERS_TEMPLATE.txt4
+cat PARAMETERS_TEMPLATE.txt4 | sed "s/CC/$4/g" > PARAMETERS.TXT
+rm PARAMETERS_TEMPLATE.txt[2-4]
+cp ic_$1.tsv pn/ar_out_$1/INPUT.TXT ; cp PARAMETERS.TXT pn/ar_out_$1/
+cd pn/ar_out_$1
+ln -s $PREC_DIR/ARCCOM2e2.CH
+~/software/ARWV_v1.7/ARWV_1.7/arwv.exe | tee log ; cd ../..
