@@ -27,25 +27,29 @@ def diff_coeffs_time_series(xs, delta_t):
 
     return Dx, Dxx
 
-def get_dev(series, *, end_first_orb=201):
+def get_dev(series, *, end_first_orb=201, frac_norm=None):
     mean_dev = []
     p90_dev = []
     series = np.atleast_2d(series)
-    for ss in series:
+    if frac_norm is None:
+        frac_norm = [True] * len(series)
+    for ii,ss in enumerate(series):
         dev = np.abs(ss[:end_first_orb + 1] - ss[0])
-        if ss[0] != 0:
+        if frac_norm[ii]:
             dev = np.abs(dev / ss[0])
         mean_dev.append(np.mean(dev))
         p90_dev.append(np.percentile(dev, 90))    
 
     return mean_dev, p90_dev
 
-def get_sdev(series, *, end_first_orb=201):
+def get_sdev(series, *, end_first_orb=201, frac_norm=True):
     s_dev = []
     series = np.atleast_2d(series)
-    for ss in series:
+    if frac_norm is None:
+        frac_norm = [True] * len(series)
+    for ii,ss in enumerate(series):
         dev = (ss[:end_first_orb + 1] - ss[0])
-        if ss[0] != 0:
+        if frac_norm[ii]:
             dev = (dev / ss[0])
         s_dev.append(np.std(dev))
 

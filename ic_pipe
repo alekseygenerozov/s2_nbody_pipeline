@@ -5,5 +5,5 @@ git describe --always --dirty > $OLDPWD/git_tag_ic
 cd -
 for ii in {0..99}
 do
-    python $PRECDIR/gen_ic.py $1 10 $ii
+    python3 $PRECDIR/gen_ic.py $1 10 $ii
 done
