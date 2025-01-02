@@ -2,12 +2,14 @@ import pickle
 import shlex
 import sys
 import time
+import glob
 
 import numpy as np
 import pandas as pd
 import rebound
 import reboundx
 from bash_command import bash_command as bc
+
 
 rad_to_arcmin = 180. / np.pi * 60
 DEF_TIME = 1.1
