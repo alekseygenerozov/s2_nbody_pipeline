@@ -3,7 +3,7 @@ import numpy as np
 import sys
 import pickle
 
-def setup_ic(udef, mstar, outer):
+def setup_ic(udef, mstar, outer, ecc_flag):
     Mbh = udef["Mbh"]
     sim = rebound.Simulation()
     sim.add(m=1.0)
@@ -20,9 +20,14 @@ def setup_ic(udef, mstar, outer):
     while ii < NN:
         samp_sma = np.random.uniform(20. * udef["rg"], outer * udef["ra"])
         samp_ecc = np.random.uniform(0, 1) ** .5
+        if (ecc_flag >= 0) & (ecc_flag < 1):
+            samp_ecc = ecc_flag
+        elif (ecc_flag >=1):
+            samp_ecc = np.random.uniform(0, 1)
         samp_M = np.random.uniform(0, 2. * np.pi)
         if samp_sma * (1. - samp_ecc) <= 20. * udef["rg"]:
             continue
+        breakpoint()
 
         sim.add(m=mstar / Mbh, a=samp_sma, e=samp_ecc, inc=np.arccos(np.random.uniform(-1, 1)),
                 omega=np.random.uniform(0, 2. * np.pi), Omega=np.random.uniform(0, 2. * np.pi), M=samp_M,
@@ -48,8 +53,8 @@ def main():
         udef = pickle.load(ff)
     # mstar = float(config.mstar)
 
-    idx = int(sys.argv[3])
-    sim = setup_ic(udef, float(sys.argv[1]), float(sys.argv[2]))
+    idx = int(sys.argv[4])
+    sim = setup_ic(udef, float(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]))
     sim.move_to_com()
     np.savez("ic_{0}.npz".format(idx), [[pp.m, pp.x, pp.y, pp.z, pp.vx, pp.vy, pp.vz] for pp in sim.particles])
     np.savetxt("ic_{0}.tsv".format(idx),
