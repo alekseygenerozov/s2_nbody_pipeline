@@ -27,7 +27,6 @@ def setup_ic(udef, mstar, outer, ecc_flag):
         samp_M = np.random.uniform(0, 2. * np.pi)
         if samp_sma * (1. - samp_ecc) <= 20. * udef["rg"]:
             continue
-        breakpoint()
 
         sim.add(m=mstar / Mbh, a=samp_sma, e=samp_ecc, inc=np.arccos(np.random.uniform(-1, 1)),
                 omega=np.random.uniform(0, 2. * np.pi), Omega=np.random.uniform(0, 2. * np.pi), M=samp_M,
