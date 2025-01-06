@@ -22,7 +22,7 @@ def setup_ic(udef, mstar, outer, ecc_flag):
         samp_ecc = np.random.uniform(0, 1) ** .5
         if (ecc_flag >= 0) & (ecc_flag < 1):
             samp_ecc = ecc_flag
-        elif (ecc_flag >=1):
+        elif (ecc_flag >= 1):
             samp_ecc = np.random.uniform(0, 1)
         samp_M = np.random.uniform(0, 2. * np.pi)
         if samp_sma * (1. - samp_ecc) <= 20. * udef["rg"]:
